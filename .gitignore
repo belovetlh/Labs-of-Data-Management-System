@@ -1,0 +1,24 @@
+# 环境变量与敏感配置（严禁提交真实密码与本地 Cookie）
+.env
+.env.local
+
+# Python 缓存与虚拟环境
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.venv/
+venv/
+ENV/
+
+# 爬虫本地临时网页缓存（清洗后的正式离线数据保留在 data/seed_data.json）
+data/raw_cache/
+
+# 原始课程作业说明 PDF（仅本地留存，不纳入代码仓库提交）
+/大作业二：豆瓣系统开发.pdf
+
+# 编辑器与系统临时文件
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>新豆瓣 · 影音书评分与兴趣社区</title>
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="container topbar-inner">
+      <div class="brand" id="nav-brand">新豆瓣 <span>影音书评分社区</span></div>
+      <nav class="nav-tabs">
+        <button class="nav-btn active" data-tab="explore">作品广场</button>
+        <button class="nav-btn" data-tab="leaderboard">站内高分榜</button>
+        <button class="nav-btn" data-tab="collections">豆列广场</button>
+        <button class="nav-btn" data-tab="community">关注与动态</button>
+        <button class="nav-btn" data-tab="profile" id="nav-my-profile" style="display:none;">我的主页</button>
+      </nav>
+      <div class="auth-area" id="auth-area"></div>
+    </div>
+  </header>
+
+  <div id="toast" class="toast hidden"></div>
+
+  <main class="container main-content">
+    <!-- 1. 作品广场视图 -->
+    <section id="view-explore" class="view-section">
+      <div class="toolbar card">
+        <div class="filter-row">
+          <div class="cat-pills" id="explore-cat-pills">
+            <button class="pill active" data-cat="">全部品类</button>
+            <button class="pill" data-cat="movie">🎬 电影</button>
+            <button class="pill" data-cat="book">📚 图书</button>
+            <button class="pill" data-cat="music">🎵 音乐</button>
+          </div>
+          <div class="search-box">
+            <input type="text" id="search-input" placeholder="搜索作品标题 / 原名 / 副标题..." />
+            <button class="btn btn-primary" id="search-btn">搜索</button>
+            <button class="btn" id="reset-filter-btn">重置</button>
+          </div>
+          <div class="sort-box">
+            <label>排序：</label>
+            <select id="sort-select">
+              <option value="site_rating:desc">站内均分 (高→低)</option>
+              <option value="rating_count:desc">站内评分人数 (多→少)</option>
+              <option value="release_year:desc">发行年份 (新→旧)</option>
+              <option value="release_year:asc">发行年份 (旧→新)</option>
+              <option value="douban_rating:desc">豆瓣原站参考分 (高→低)</option>
+              <option value="title:asc">标题字典序 (A→Z)</option>
+            </select>
+          </div>
+        </div>
+        <div class="tag-bar" id="tag-bar"></div>
+      </div>
+
+      <div class="section-meta" id="explore-meta"></div>
+      <div class="works-grid" id="works-grid"></div>
+      <div class="pagination" id="explore-pagination"></div>
+    </section>
+
+    <!-- 2. 作品详情视图 -->
+    <section id="view-work-detail" class="view-section hidden">
+      <button class="btn btn-link" id="back-to-explore-btn">← 返回作品列表</button>
+      <div id="work-detail-container"></div>
+    </section>
+
+    <!-- 3. 站内高分榜视图 -->
+    <section id="view-leaderboard" class="view-section hidden">
+      <div class="card">
+        <div class="section-header">
+          <div>
+            <h2>🏆 站内高分榜单（1~5 星制）</h2>
+            <p class="muted">严格依据站内真实评分明细聚合排序（无站内评分作品不入榜；同分按站内评分人数破同分，与豆瓣原站 10 分制参考分相互独立）</p>
+          </div>
+          <div class="cat-pills" id="lb-cat-pills">
+            <button class="pill active" data-cat="">全部总榜</button>
+            <button class="pill" data-cat="movie">电影榜</button>
+            <button class="pill" data-cat="book">图书榜</button>
+            <button class="pill" data-cat="music">音乐榜</button>
+          </div>
+        </div>
+        <div id="leaderboard-list"></div>
+      </div>
+    </section>
+
+    <!-- 4. 豆列广场与豆列详情视图 -->
+    <section id="view-collections" class="view-section hidden">
+      <div class="card" id="collections-list-panel">
+        <div class="section-header">
+          <div>
+            <h2>🗂️ 豆列广场（跨品类片单 / 书单 / 歌单）</h2>
+            <p class="muted">创建并管理您的专属主题推荐列表，支持电影、图书、音乐跨品类混排收录与推荐语</p>
+          </div>
+          <button class="btn btn-primary" id="open-create-col-btn">+ 新建豆列</button>
+        </div>
+
+        <form id="create-col-form" class="sub-card hidden">
+          <h3>新建豆列</h3>
+          <div class="form-group">
+            <label>豆列标题 *</label>
+            <input type="text" id="col-title-input" required maxlength="150" placeholder="例如：年度必看科幻影书单" />
+          </div>
+          <div class="form-group">
+            <label>豆列简介（选填）</label>
+            <textarea id="col-desc-input" rows="2" maxlength="1000" placeholder="介绍一下这个豆列的主题..."></textarea>
+          </div>
+          <div class="btn-row">
+            <button type="submit" class="btn btn-primary">确认创建</button>
+            <button type="button" class="btn" id="cancel-create-col-btn">取消</button>
+          </div>
+        </form>
+
+        <div id="collections-grid" class="collections-grid"></div>
+      </div>
+
+      <div class="card hidden" id="collection-detail-panel">
+        <button class="btn btn-link" id="back-to-collections-btn">← 返回豆列广场</button>
+        <div id="collection-detail-container"></div>
+      </div>
+    </section>
+
+    <!-- 5. 关注动态与社区用户视图 -->
+    <section id="view-community" class="view-section hidden">
+      <div class="two-col">
+        <div class="card">
+          <h2>📡 我关注的用户最新评价动态</h2>
+          <p class="muted">按所关注用户最近发表评分或补写短评的时间倒序排列</p>
+          <div id="feed-container"></div>
+        </div>
+        <div class="card">
+          <h2>👥 社区活跃用户</h2>
+          <p class="muted">点击用户名查看其个人主页，关注后即可在左侧查看其评价动态</p>
+          <div id="active-users-list"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 6. 用户主页 / 我的个人记录视图 -->
+    <section id="view-profile" class="view-section hidden">
+      <div id="profile-container"></div>
+    </section>
+  </main>
+
+  <!-- 登录 / 注册弹窗 -->
+  <div id="auth-modal" class="modal-backdrop hidden">
+    <div class="modal card">
+      <div class="modal-header">
+        <h3 id="auth-modal-title">用户登录</h3>
+        <button class="close-btn" id="close-auth-modal">&times;</button>
+      </div>
+      <div class="auth-switch">
+        <button class="pill active" id="tab-login-btn" type="button">登录</button>
+        <button class="pill" id="tab-register-btn" type="button">注册新账号</button>
+      </div>
+      <form id="auth-form">
+        <div class="form-group">
+          <label>用户名 *（自动转小写，不可使用保留前缀 seed_）</label>
+          <input type="text" id="auth-username" required maxlength="64" placeholder="如 alice" />
+        </div>
+        <div class="form-group hidden" id="auth-nickname-group">
+          <label>昵称 *</label>
+          <input type="text" id="auth-nickname" maxlength="64" placeholder="如 爱看书的小A" />
+        </div>
+        <div class="form-group">
+          <label>密码 *（至少 6 位）</label>
+          <input type="password" id="auth-password" required minlength="6" maxlength="128" placeholder="请输入密码" />
+        </div>
+        <button type="submit" class="btn btn-primary full-width" id="auth-submit-btn">登录</button>
+      </form>
+    </div>
+  </div>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>
