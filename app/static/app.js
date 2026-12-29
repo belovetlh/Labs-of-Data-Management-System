@@ -117,16 +117,20 @@ function renderAuthArea() {
       <button class="btn btn-sm" id="btn-logout">退出</button>
     `;
     document.getElementById("btn-logout").onclick = async () => {
-      await apiFetch("/api/auth/logout", { method: "POST" });
-      state.currentUser = null;
-      state.myCollectionsCache = [];
-      renderAuthArea();
-      showToast("已安全退出登录");
-      if (state.currentWorkId && state.activeTab === "work-detail") {
-        loadWorkDetail(state.currentWorkId);
-      } else {
-        switchView("explore");
-        loadExploreWorks();
+      try {
+        await apiFetch("/api/auth/logout", { method: "POST" });
+        state.currentUser = null;
+        state.myCollectionsCache = [];
+        renderAuthArea();
+        showToast("已安全退出登录");
+        if (state.currentWorkId && state.activeTab === "work-detail") {
+          loadWorkDetail(state.currentWorkId);
+        } else {
+          switchView("explore");
+          loadExploreWorks();
+        }
+      } catch (err) {
+        showToast(err.message || "退出登录失败", true);
       }
     };
   } else {
@@ -144,6 +148,7 @@ function openAuthModal(mode = "login") {
   document.getElementById("tab-login-btn").classList.toggle("active", mode === "login");
   document.getElementById("tab-register-btn").classList.toggle("active", mode === "register");
   document.getElementById("auth-nickname-group").classList.toggle("hidden", mode === "login");
+  document.getElementById("auth-nickname").required = mode === "register";
 }
 
 async function refreshMyCollectionsCache() {
@@ -225,7 +230,7 @@ async function loadExploreWorks() {
                 ${siteScoreHtml}
                 <span class="douban-ref">| 豆瓣参考 ${w.douban_rating.toFixed(1)}/10</span>
               </div>
-              <div style="font-size:13px;color:#3d4a40;margin:6px 0;">${escapeHtml(w.summary_snippet || "")}...</div>
+              <div style="font-size:13px;color:#3d4a40;margin:6px 0;">${escapeHtml(w.summary_snippet || "")}</div>
             </div>
             <div style="display:flex;gap:5px;flex-wrap:wrap;margin-top:6px;">
               ${(w.tags || [])
@@ -341,6 +346,17 @@ async function loadWorkDetail(workId) {
     })
     .join("");
 
+  // 发行时间展示：电影若存在跨年重映记录，同时标明原首映年份与豆瓣上映记录
+  const rawDateText = w.release_date_text || "";
+  const firstDateYearMatch = rawDateText.match(/(1\d{3}|20\d{2})/);
+  const releaseDateHtml =
+    w.category === "movie" &&
+    rawDateText &&
+    firstDateYearMatch &&
+    Number(firstDateYearMatch[1]) !== Number(w.release_year)
+      ? `<div><strong>首映年份：</strong>${w.release_year}（豆瓣上映记录：${escapeHtml(rawDateText)}）</div>`
+      : `<div><strong>发行时间：</strong>${escapeHtml(rawDateText || String(w.release_year))}</div>`;
+
   const container = document.getElementById("work-detail-container");
   container.innerHTML = `
     <div class="card">
@@ -353,7 +369,7 @@ async function loadWorkDetail(workId) {
           </div>
           ${w.alt_title ? `<div class="muted" style="margin-top:4px;">原名 / 副标题：${escapeHtml(w.alt_title)}</div>` : ""}
           <div style="margin-top:10px;font-size:14px;">
-            <div><strong>发行时间：</strong>${escapeHtml(w.release_date_text || String(w.release_year))}</div>
+            ${releaseDateHtml}
             ${creatorLines}
             ${detailLines}
           </div>
@@ -445,7 +461,7 @@ async function loadWorkDetail(workId) {
 
               <div style="margin-top:10px;padding-top:10px;border-top:1px dashed var(--border);">
                 <strong>2. 我的短评（选填，可单独修改或单独删除而保留星级评分）：</strong>
-                <textarea id="my-comment-input" rows="3" maxlength="2000" style="margin-top:6px;" placeholder="写下您的短评感受...">${escapeHtml(
+                <textarea id="my-comment-input" rows="3" maxlength="2000" style="display:block;width:100%;margin-top:6px;" placeholder="写下您的短评感受...">${escapeHtml(
                   my.comment ? my.comment.content : ""
                 )}</textarea>
                 <div class="btn-row" style="margin-top:6px;">
@@ -715,8 +731,7 @@ async function loadWorkDetail(workId) {
             body: JSON.stringify({ work_id: workId, recommendation: rec || null }),
           });
           showToast("已成功添加至豆列");
-          document.getElementById("add-to-col-rec").value = "";
-          refreshMyCollectionsCache();
+          await loadWorkDetail(workId);
         } catch (err) {
           showToast(err.message, true);
         }

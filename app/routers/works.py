@@ -167,7 +167,10 @@ def list_works(
                        w.release_year,
                        w.release_date_text,
                        w.cover_url,
-                       LEFT(w.summary, 140) AS summary_snippet,
+                       CASE
+                           WHEN char_length(w.summary) > 140 THEN LEFT(w.summary, 140) || '...'
+                           ELSE w.summary
+                       END AS summary_snippet,
                        w.douban_rating,
                        w.douban_rating_count,
                        w.site_rating_count,
